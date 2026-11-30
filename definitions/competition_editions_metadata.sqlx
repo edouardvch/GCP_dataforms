@@ -14,14 +14,48 @@ config {
 }
 
 WITH all_editions AS (
-  SELECT * FROM ${ref("external_tables", "competition_editions")}
+  SELECT
+    id,
+    name,
+    competition_id,
+    competition_area,
+    competition_name,
+    competition_gender,
+    competition_age_group,
+    season_id, season_start_year,
+    season_end_year,
+    season_name
+    FROM ${ref("external_tables", "competition_editions")}
 
   UNION ALL
 
   (
-    SELECT * FROM ${ref("skillcorner_external_data", "competition_editions")}
+    SELECT
+        id,
+    name,
+    competition_id,
+    competition_area,
+    competition_name,
+    competition_gender,
+    competition_age_group,
+    season_id, season_start_year,
+    season_end_year,
+    season_name
+    FROM ${ref("skillcorner_external_data", "competition_editions")}
+
     EXCEPT DISTINCT
-    SELECT * FROM ${ref("external_tables", "competition_editions")}
+    SELECT
+    id,
+    name,
+    competition_id,
+    competition_area,
+    competition_name,
+    competition_gender,
+    competition_age_group,
+    season_id, season_start_year,
+    season_end_year,
+    season_name
+    FROM ${ref("external_tables", "competition_editions")}
   )
 )
 
