@@ -1,0 +1,11 @@
+config {
+  type: "table",
+  schema: "dynamic_events_oop",
+  name: "recovery_press_engagements",
+  description: "Recovery Press Engagements",
+  assertions:{
+      nonNull: ["match_id", "player_id"]
+  }
+}
+
+SELECT * FROM ${ref("skillcorner_external_data", "recovery_press_engagements")}
