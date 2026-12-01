@@ -3,8 +3,11 @@ config {
   schema: "dynamic_events_oop",
   name: "counter_press_engagements",
   description: "Counter Press Engagements",
+  bigquery: {
+      clusterBy: ["player_id", "team_id"]
+  },
   assertions:{
-      nonNull: ["match_id", "player_id"]
+      nonNull: ["player_id", "team_id"]
   }
 }
 
