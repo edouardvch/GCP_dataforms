@@ -1,0 +1,180 @@
+config {
+  type: "table",
+  schema: "dynamic_events_oop",
+  name: "defensive_engagements_by_phase_player_aggregates",
+  description: "Defensive Engagements by phase player aggregates",
+  bigquery: {
+      clusterBy: ["player_id", "team_id"]
+  },
+  assertions:{
+      nonNull: ["player_id", "team_id", "competition_edition_id", "competition_id", "season_id"]
+  }
+}
+
+SELECT 
+de.player_id,
+CONCAT(players.first_name, ' ', players.last_name) AS player_name,
+players.short_name AS player_short_name,
+phys.team_id,
+teams.name AS team_name,
+phys.competition_edition_id,
+ce.name AS competition_edition_name,
+phys.competition_id,
+phys.competition_name,
+phys.season_id,
+phys.season_name,
+phys.position_group AS player_role_position_group,
+AVG(phys.minutes_full_all) AS avg_minutes_played,
+AVG(phys.minutes_full_otip) AS avg_minutes_played_otip,
+COUNT(*) AS count_match,
+
+SUM(de.count_on_ball_engagements) / SUM(phys.minutes_full_otip) * 30 AS count_on_ball_engagements_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_on_ball_engagements) + SUM(de.count_indirect_disruption_on_ball_engagements)) / SUM(de.count_on_ball_engagements)) * 100 AS percentage_of_on_ball_engagements_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_on_ball_engagements) + SUM(de.count_indirect_regain_on_ball_engagements)) / SUM(de.count_on_ball_engagements)) * 100 AS percentage_on_ball_engagements_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_on_ball_engagements) / SUM(de.count_on_ball_engagements)) * 100 AS percentage_on_ball_engagements_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_on_ball_engagements) / SUM(de.count_on_ball_engagements)) * 100 AS percentage_on_ball_engagements_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_on_ball_engagements) / SUM(de.count_on_ball_engagements)) * 100 AS percentage_on_ball_engagements_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_on_ball_engagements) / SUM(de.count_on_ball_engagements)) * 100 AS percentage_on_ball_engagements_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_on_ball_engagements) / SUM(de.count_on_ball_engagements)) * 100 AS percentage_on_ball_engagements_engagements_reduced_danger,
+(SUM(de.count_force_backward_on_ball_engagements) / SUM(de.count_on_ball_engagements)) * 100 AS percentage_on_ball_engagements_engagements_forced_backwards,
+
+SUM(de.count_pressing) / SUM(phys.minutes_full_otip) * 30 AS count_pressing_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_pressing) + SUM(de.count_indirect_disruption_pressing)) / SUM(de.count_pressing)) * 100 AS percentage_of_pressing_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_pressing) + SUM(de.count_indirect_regain_pressing)) / SUM(de.count_pressing)) * 100 AS percentage_pressing_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_pressing) / SUM(de.count_pressing)) * 100 AS percentage_pressing_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_pressing) / SUM(de.count_pressing)) * 100 AS percentage_pressing_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_pressing) / SUM(de.count_pressing)) * 100 AS percentage_pressing_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_pressing) / SUM(de.count_pressing)) * 100 AS percentage_pressing_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_pressing) / SUM(de.count_pressing)) * 100 AS percentage_pressing_engagements_reduced_danger,
+(SUM(de.count_force_backward_pressing) / SUM(de.count_pressing)) * 100 AS percentage_pressing_engagements_forced_backwards,
+
+SUM(de.count_pressure) / SUM(phys.minutes_full_otip) * 30 AS count_pressure_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_pressure) + SUM(de.count_indirect_disruption_pressure)) / SUM(de.count_pressure)) * 100 AS percentage_of_pressure_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_pressure) + SUM(de.count_indirect_regain_pressure)) / SUM(de.count_pressure)) * 100 AS percentage_pressure_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_pressure) / SUM(de.count_pressure)) * 100 AS percentage_pressure_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_pressure) / SUM(de.count_pressure)) * 100 AS percentage_pressure_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_pressure) / SUM(de.count_pressure)) * 100 AS percentage_pressure_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_pressure) / SUM(de.count_pressure)) * 100 AS percentage_pressure_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_pressure) / SUM(de.count_pressure)) * 100 AS percentage_pressure_engagements_reduced_danger,
+(SUM(de.count_force_backward_pressure) / SUM(de.count_pressure)) * 100 AS percentage_pressure_engagements_forced_backwards,
+
+SUM(de.count_counter_press) / SUM(phys.minutes_full_otip) * 30 AS count_counter_press_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_counter_press) + SUM(de.count_indirect_disruption_counter_press)) / SUM(de.count_counter_press)) * 100 AS percentage_of_counter_press_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_counter_press) + SUM(de.count_indirect_regain_counter_press)) / SUM(de.count_counter_press)) * 100 AS percentage_counter_press_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_counter_press) / SUM(de.count_counter_press)) * 100 AS percentage_counter_press_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_counter_press) / SUM(de.count_counter_press)) * 100 AS percentage_counter_press_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_counter_press) / SUM(de.count_counter_press)) * 100 AS percentage_counter_press_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_counter_press) / SUM(de.count_counter_press)) * 100 AS percentage_counter_press_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_counter_press) / SUM(de.count_counter_press)) * 100 AS percentage_counter_press_engagements_reduced_danger,
+(SUM(de.count_force_backward_counter_press) / SUM(de.count_counter_press)) * 100 AS percentage_counter_press_engagements_forced_backwards,
+
+SUM(de.count_recovery_press) / SUM(phys.minutes_full_otip) * 30 AS count_recovery_press_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_recovery_press) + SUM(de.count_indirect_disruption_recovery_press)) / SUM(de.count_recovery_press)) * 100 AS percentage_of_recovery_press_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_recovery_press) + SUM(de.count_indirect_regain_recovery_press)) / SUM(de.count_recovery_press)) * 100 AS percentage_recovery_press_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_recovery_press) / SUM(de.count_recovery_press)) * 100 AS percentage_recovery_press_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_recovery_press) / SUM(de.count_recovery_press)) * 100 AS percentage_recovery_press_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_recovery_press) / SUM(de.count_recovery_press)) * 100 AS percentage_recovery_press_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_recovery_press) / SUM(de.count_recovery_press)) * 100 AS percentage_recovery_press_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_recovery_press) / SUM(de.count_recovery_press)) * 100 AS percentage_recovery_press_engagements_reduced_danger,
+(SUM(de.count_force_backward_recovery_press) / SUM(de.count_recovery_press)) * 100 AS percentage_recovery_press_engagements_forced_backwards,
+
+SUM(de.count_other) / SUM(phys.minutes_full_otip) * 30 AS count_other_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_other) + SUM(de.count_indirect_disruption_other)) / SUM(de.count_other)) * 100 AS percentage_of_other_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_other) + SUM(de.count_indirect_regain_other)) / SUM(de.count_other)) * 100 AS percentage_other_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_other) / SUM(de.count_other)) * 100 AS percentage_other_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_other) / SUM(de.count_other)) * 100 AS percentage_other_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_other) / SUM(de.count_other)) * 100 AS percentage_other_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_other) / SUM(de.count_other)) * 100 AS percentage_other_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_other) / SUM(de.count_other)) * 100 AS percentage_other_engagements_reduced_danger,
+(SUM(de.count_force_backward_other) / SUM(de.count_other)) * 100 AS percentage_other_engagements_forced_backwards,
+
+SUM(de.count_isolated_engagement) / SUM(phys.minutes_full_otip) * 30 AS count_isolated_engagement_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_isolated_engagement) + SUM(de.count_indirect_disruption_isolated_engagement)) / SUM(de.count_isolated_engagement)) * 100 AS percentage_of_isolated_engagement_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_isolated_engagement) + SUM(de.count_indirect_regain_isolated_engagement)) / SUM(de.count_isolated_engagement)) * 100 AS percentage_isolated_engagement_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_isolated_engagement) / SUM(de.count_isolated_engagement)) * 100 AS percentage_isolated_engagement_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_isolated_engagement) / SUM(de.count_isolated_engagement)) * 100 AS percentage_isolated_engagement_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_isolated_engagement) / SUM(de.count_isolated_engagement)) * 100 AS percentage_isolated_engagement_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_isolated_engagement) / SUM(de.count_isolated_engagement)) * 100 AS percentage_isolated_engagement_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_isolated_engagement) / SUM(de.count_isolated_engagement)) * 100 AS percentage_isolated_engagement_engagements_reduced_danger,
+(SUM(de.count_force_backward_isolated_engagement) / SUM(de.count_isolated_engagement)) * 100 AS percentage_isolated_engagement_engagements_forced_backwards,
+
+SUM(de.count_on_ball_engagements_in_low_block) / SUM(phys.minutes_full_otip) * 30 AS count_on_ball_engagements_in_low_block_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_on_ball_engagements_in_low_block) + SUM(de.count_indirect_disruption_on_ball_engagements_in_low_block)) / SUM(de.count_on_ball_engagements_in_low_block)) * 100 AS percentage_of_on_ball_engagements_in_low_block_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_on_ball_engagements_in_low_block) + SUM(de.count_indirect_regain_on_ball_engagements_in_low_block)) / SUM(de.count_on_ball_engagements_in_low_block)) * 100 AS percentage_on_ball_engagements_in_low_block_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_on_ball_engagements_in_low_block) / SUM(de.count_on_ball_engagements_in_low_block)) * 100 AS percentage_on_ball_engagements_in_low_block_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_on_ball_engagements_in_low_block) / SUM(de.count_on_ball_engagements_in_low_block)) * 100 AS percentage_on_ball_engagements_in_low_block_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_on_ball_engagements_in_low_block) / SUM(de.count_on_ball_engagements_in_low_block)) * 100 AS percentage_on_ball_engagements_in_low_block_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_on_ball_engagements_in_low_block) / SUM(de.count_on_ball_engagements_in_low_block)) * 100 AS percentage_on_ball_engagements_in_low_block_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_on_ball_engagements_in_low_block) / SUM(de.count_on_ball_engagements_in_low_block)) * 100 AS percentage_on_ball_engagements_in_low_block_engagements_reduced_danger,
+(SUM(de.count_force_backward_on_ball_engagements_in_low_block) / SUM(de.count_on_ball_engagements_in_low_block)) * 100 AS percentage_on_ball_engagements_in_low_block_engagements_forced_backwards,
+
+SUM(de.count_on_ball_engagements_medium_block) / SUM(phys.minutes_full_otip) * 30 AS count_on_ball_engagements_medium_block_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_on_ball_engagements_medium_block) + SUM(de.count_indirect_disruption_on_ball_engagements_medium_block)) / SUM(de.count_on_ball_engagements_medium_block)) * 100 AS percentage_of_on_ball_engagements_medium_block_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_on_ball_engagements_medium_block) + SUM(de.count_indirect_regain_on_ball_engagements_medium_block)) / SUM(de.count_on_ball_engagements_medium_block)) * 100 AS percentage_on_ball_engagements_medium_block_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_on_ball_engagements_medium_block) / SUM(de.count_on_ball_engagements_medium_block)) * 100 AS percentage_on_ball_engagements_medium_block_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_on_ball_engagements_medium_block) / SUM(de.count_on_ball_engagements_medium_block)) * 100 AS percentage_on_ball_engagements_medium_block_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_on_ball_engagements_medium_block) / SUM(de.count_on_ball_engagements_medium_block)) * 100 AS percentage_on_ball_engagements_medium_block_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_on_ball_engagements_medium_block) / SUM(de.count_on_ball_engagements_medium_block)) * 100 AS percentage_on_ball_engagements_medium_block_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_on_ball_engagements_medium_block) / SUM(de.count_on_ball_engagements_medium_block)) * 100 AS percentage_on_ball_engagements_medium_block_engagements_reduced_danger,
+(SUM(de.count_force_backward_on_ball_engagements_medium_block) / SUM(de.count_on_ball_engagements_medium_block)) * 100 AS percentage_on_ball_engagements_medium_block_engagements_forced_backwards,
+
+SUM(de.count_on_ball_engagements_high_block) / SUM(phys.minutes_full_otip) * 30 AS count_on_ball_engagements_high_block_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_on_ball_engagements_high_block) + SUM(de.count_indirect_disruption_on_ball_engagements_high_block)) / SUM(de.count_on_ball_engagements_high_block)) * 100 AS percentage_of_on_ball_engagements_high_block_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_on_ball_engagements_high_block) + SUM(de.count_indirect_regain_on_ball_engagements_high_block)) / SUM(de.count_on_ball_engagements_high_block)) * 100 AS percentage_on_ball_engagements_high_block_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_on_ball_engagements_high_block) / SUM(de.count_on_ball_engagements_high_block)) * 100 AS percentage_on_ball_engagements_high_block_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_on_ball_engagements_high_block) / SUM(de.count_on_ball_engagements_high_block)) * 100 AS percentage_on_ball_engagements_high_block_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_on_ball_engagements_high_block) / SUM(de.count_on_ball_engagements_high_block)) * 100 AS percentage_on_ball_engagements_high_block_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_on_ball_engagements_high_block) / SUM(de.count_on_ball_engagements_high_block)) * 100 AS percentage_on_ball_engagements_high_block_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_on_ball_engagements_high_block) / SUM(de.count_on_ball_engagements_high_block)) * 100 AS percentage_on_ball_engagements_high_block_engagements_reduced_danger,
+(SUM(de.count_force_backward_on_ball_engagements_high_block) / SUM(de.count_on_ball_engagements_high_block)) * 100 AS percentage_on_ball_engagements_high_block_engagements_forced_backwards,
+
+SUM(de.count_on_ball_engagements_in_transition) / SUM(phys.minutes_full_otip) * 30 AS count_on_ball_engagements_in_transition_engagements_per_30_otip,
+((SUM(de.count_direct_disruption_on_ball_engagements_in_transition) + SUM(de.count_indirect_disruption_on_ball_engagements_in_transition)) / SUM(de.count_on_ball_engagements_in_transition)) * 100 AS percentage_of_on_ball_engagements_in_transition_engagements_leading_to_disruption,
+((SUM(de.count_direct_regain_on_ball_engagements_in_transition) + SUM(de.count_indirect_regain_on_ball_engagements_in_transition)) / SUM(de.count_on_ball_engagements_in_transition)) * 100 AS percentage_on_ball_engagements_in_transition_engagements_leading_to_regain,
+(SUM(de.count_beaten_by_possession_on_ball_engagements_in_transition) / SUM(de.count_on_ball_engagements_in_transition)) * 100 AS percentage_on_ball_engagements_in_transition_engagements_beaten_by_possession,
+(SUM(de.count_beaten_by_movement_on_ball_engagements_in_transition) / SUM(de.count_on_ball_engagements_in_transition)) * 100 AS percentage_on_ball_engagements_in_transition_engagements_beaten_by_movement,
+(SUM(de.count_affected_line_break_on_ball_engagements_in_transition) / SUM(de.count_on_ball_engagements_in_transition)) * 100 AS percentage_on_ball_engagements_in_transition_engagements_affected_line_break,
+(SUM(de.count_stop_possession_danger_on_ball_engagements_in_transition) / SUM(de.count_on_ball_engagements_in_transition)) * 100 AS percentage_on_ball_engagements_in_transition_engagements_stopped_danger,
+(SUM(de.count_reduce_possession_danger_on_ball_engagements_in_transition) / SUM(de.count_on_ball_engagements_in_transition)) * 100 AS percentage_on_ball_engagements_in_transition_engagements_reduced_danger,
+(SUM(de.count_force_backward_on_ball_engagements_in_transition) / SUM(de.count_on_ball_engagements_in_transition)) * 100 AS percentage_on_ball_engagements_in_transition_engagements_forced_backwards
+
+
+FROM 
+  ${ref("dynamic_events_oop", "defensive_engagements")} AS de
+JOIN
+  ${ref("physical_data", "physical_data")}  AS phys
+ON
+  de.player_id = phys.player_id
+  AND de.match_id = phys.match_id
+JOIN
+  ${ref("metadata", "players")} AS players
+ON
+  de.player_id = players.id
+JOIN
+  ${ref("metadata", "teams")} AS teams
+ON
+  phys.team_id = CAST(teams.id AS INT)
+JOIN
+  ${ref("metadata", "match_metadata")} AS match 
+ON
+  de.match_id = match.match_id
+JOIN
+  ${ref("metadata", "competition_editions")} AS ce
+ON
+  ce.id = phys.competition_edition_id
+WHERE
+  phys.minutes_full_all >= 60
+GROUP BY
+  de.player_id,
+  phys.team_id,
+  phys.competition_edition_id,
+  competition_edition_name,
+  phys.competition_id,
+  phys.competition_name,
+  phys.season_id,
+  phys.season_name,
+  phys.position_group,
+  players.first_name,
+  players.last_name,
+  players.short_name,
+  teams.name
