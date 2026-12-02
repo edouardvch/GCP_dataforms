@@ -10,7 +10,7 @@ config {
 UPDATE 
     ${ref("physical_data", "physical_data")} AS pd
 SET
-  player_name       = CONCAT(p.first_name, ' ', p.last_name),
+  player_name = CONCAT(p.first_name, ' ', p.last_name),
   player_short_name = p.short_name
 FROM 
     ${ref("metadata", "players")} AS p
