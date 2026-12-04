@@ -2,10 +2,129 @@ config {
     type: "table",
     schema: "metadata",
     name: "data_collection",
-    description: "Data collection",
-    assertions:{
+    description: "Data collection, parsed by header name from gs://data_collection_information/*.csv (old 24-column and new 61-column CSV layouts)",
+    assertions: {
+        uniqueKey: ["match_id"],
         nonNull: ["match_id"]
     }
 }
 
-SELECT * FROM ${ref("skillcorner_external_data", "data_collection_errors_allowed")}
+js {
+  // [column name in the CSV header, BigQuery type].
+  // The first 23 keep the names and types of the previous table.
+  // A column absent from a given CSV is NULL for that match.
+  const COLUMNS = [
+    ["status", "STRING"],
+    ["physical_last_modified", "STRING"],
+    ["physical_v3_last_modified", "STRING"],
+    ["tracking_last_modified", "STRING"],
+    ["tracking_extra_last_modified", "STRING"],
+    ["tracking_extra_players_quality_index", "INT64"],
+    ["tracking_extra_ball_quality_index", "INT64"],
+    ["tracking_extra_v3_last_modified", "STRING"],
+    ["tracking_extra_v3_players_quality_index", "INT64"],
+    ["tracking_extra_v3_ball_quality_index", "INT64"],
+    ["in_possession_off_ball_runs_last_modified", "STRING"],
+    ["in_possession_passes_last_modified", "STRING"],
+    ["in_possession_dealing_with_pressure_last_modified", "STRING"],
+    ["dynamic_events_check", "BOOL"],
+    ["dynamic_events_last_modified", "STRING"],
+    ["video_feed_type", "STRING"],
+    ["period_frame_provider", "STRING"],
+    ["lineup_provider", "STRING"],
+    ["data_check", "BOOL"],
+    ["video_check", "BOOL"],
+    ["synchronized_with_events", "STRING"],
+    ["frame_selection_version", "STRING"],
+    ["physical_v3_status", "STRING"],
+    // Old CSV layout only
+    ["event_provider", "STRING"],
+    // New CSV layout
+    ["physical_v3_0_3_last_modified", "STRING"],
+    ["physical_v3_0_3_status", "STRING"],
+    ["physical_v4_0_last_modified", "STRING"],
+    ["physical_v4_0_status", "STRING"],
+    ["physical_v4_0_quality_index", "FLOAT64"],
+    ["physical_events_v4_0_last_modified", "STRING"],
+    ["physical_events_v4_0_status", "STRING"],
+    ["physical_check_v3_bypassed", "BOOL"],
+    ["tracking_extra_v4_last_modified", "STRING"],
+    ["tracking_extra_v4_players_quality_index", "INT64"],
+    ["tracking_extra_v4_ball_quality_index", "INT64"],
+    ["dynamic_events_v2_check", "BOOL"],
+    ["dynamic_events_v2_last_modified", "STRING"],
+    ["dynamic_events_v3_check", "BOOL"],
+    ["dynamic_events_v3_last_modified", "STRING"],
+    ["metrics_gi_v2_check", "BOOL"],
+    ["metrics_gi_ip_off_ball_runs_v2_last_modified", "STRING"],
+    ["metrics_gi_ip_passes_v2_last_modified", "STRING"],
+    ["metrics_gi_ip_player_possession_v2_last_modified", "STRING"],
+    ["metrics_gi_ip_passing_options_v2_last_modified", "STRING"],
+    ["metrics_gi_oop_on_ball_engagements_v2_last_modified", "STRING"],
+    ["metrics_gi_ip_passes_v3_last_modified", "STRING"],
+    ["metrics_gi_ip_player_possession_v3_last_modified", "STRING"],
+    ["gi_event_provider", "STRING"],
+    ["gi_event_provider_status", "STRING"],
+    ["gi_shot_event_provider", "STRING"],
+    ["gi_goal_event_provider", "STRING"],
+    ["gi_shot_event_provider_used", "BOOL"],
+    ["gi_goal_event_provider_used", "BOOL"],
+    ["shot_event_provider_v4", "STRING"],
+    ["goal_event_provider_v4", "STRING"],
+    ["shot_event_provider_used_v4", "BOOL"],
+    ["goal_event_provider_used_v4", "BOOL"],
+    ["player_reco_event_provider", "STRING"],
+    ["player_reco_event_provider_status", "STRING"],
+    ["priority", "STRING"],
+    ["allow_player_reentry", "BOOL"],
+    ["track_main_referee", "BOOL"],
+    ["half_duration", "INT64"],
+    ["extra_time_half_duration", "INT64"],
+    ["pse_source", "STRING"]
+  ];
+}
+
+WITH lines AS (
+  SELECT _FILE_NAME AS file_name, line
+  FROM ${ref("skillcorner_external_data", "data_collection_raw_lines")}
+),
+
+-- Header line of each file: the column names, in that file's order
+headers AS (
+  SELECT file_name, SPLIT(line, ',') AS cols
+  FROM lines
+  WHERE STARTS_WITH(line, 'match_id,')
+),
+
+-- Data line of each file: the values, in the same order as its header
+data_rows AS (
+  SELECT file_name, SPLIT(line, ',') AS vals
+  FROM lines
+  WHERE NOT STARTS_WITH(line, 'match_id,') AND TRIM(line) != ''
+),
+
+-- One row per (file, column name, value), matched by position within the same file
+kv AS (
+  SELECT
+    d.file_name,
+    TRIM(col) AS col,
+    NULLIF(TRIM(d.vals[SAFE_OFFSET(i)]), '') AS val
+  FROM data_rows AS d
+  JOIN headers AS h USING (file_name)
+  CROSS JOIN UNNEST(h.cols) AS col WITH OFFSET AS i
+),
+
+-- Back to one row per file, one column per name
+pivoted AS (
+  SELECT
+    file_name,
+    SAFE_CAST(MAX(IF(col = 'match_id', val, NULL)) AS INT64) AS match_id,
+    ${COLUMNS.map(([c, t]) => `SAFE_CAST(MAX(IF(col = '${c}', val, NULL)) AS ${t}) AS ${c}`).join(",\n    ")}
+  FROM kv
+  GROUP BY file_name
+)
+
+SELECT * EXCEPT (file_name)
+FROM pivoted
+WHERE match_id IS NOT NULL
+QUALIFY ROW_NUMBER() OVER (PARTITION BY match_id ORDER BY file_name DESC) = 1

@@ -1,0 +1,19 @@
+config {
+  type: "operations",
+  schema: "skillcorner_external_data",
+  name: "data_collection_raw_lines",
+  hasOutput: true,
+  description: "Raw lines of gs://data_collection_information/*.csv (one STRING per line, header included). Parsed by header name in metadata.data_collection so that old and new CSV layouts are both read correctly."
+}
+
+-- Each CSV file = 1 header line + 1 data line, no quotes.
+-- The field delimiter is a control character that never appears in the files,
+-- so every line is read as a single STRING column.
+CREATE OR REPLACE EXTERNAL TABLE ${self()} (line STRING)
+OPTIONS (
+  format = 'CSV',
+  uris = ['gs://data_collection_information/*.csv'],
+  field_delimiter = '\x1f',
+  quote = '',
+  skip_leading_rows = 0
+);
