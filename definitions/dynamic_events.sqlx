@@ -13,9 +13,9 @@ config {
 
 SELECT * FROM ${ref("external_tables", "dynamic_events_v3")}
 
-UNION DISTINCT
+-- UNION DISTINCT
 
-SELECT de.* FROM ${ref("skillcorner_external_data", "archive_dynamic_events")} AS de
-JOIN ${ref("skillcorner_external_data", "archive_match_metadata")} AS mm
-ON mm.match_id = de.match_id
-WHERE mm.competition_edition_season_id NOT IN (29, 28)
+-- SELECT de.* FROM ${ref("skillcorner_external_data", "archive_dynamic_events")} AS de
+-- JOIN ${ref("skillcorner_external_data", "archive_match_metadata")} AS mm
+-- ON mm.match_id = de.match_id
+-- WHERE mm.competition_edition_season_id NOT IN (29, 28)
