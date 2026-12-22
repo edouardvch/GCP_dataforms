@@ -7,10 +7,15 @@ config {
         clusterBy: ["match_id", "player_id", "team_id"]
     },
     assertions:{
+        uniqueKey: ["match_id", "player_id", "team_id"],
         nonNull: ["match_id", "player_id", "team_id"]
     }
 }
 
+-- The current source and the archive can both hold the same player/match with different values.
+-- Keep one row per key: the one with playing time first, then the current source.
+SELECT * EXCEPT (source_priority)
+FROM (
 SELECT 
   pm.* EXCEPT (wyscout_id),
   EXTRACT(HOUR FROM TIME(pm.start_time)) * 60 +
@@ -53,11 +58,12 @@ SELECT
     ) END) -
     (EXTRACT(HOUR FROM start_time) * 60 +
     EXTRACT(MINUTE FROM start_time) +
-    EXTRACT(SECOND FROM start_time) / 60) AS minutes_played
+    EXTRACT(SECOND FROM start_time) / 60) AS minutes_played,
+    1 AS source_priority
     
     FROM ${ref("external_tables", "performance_metadata_2")} AS pm
 
-UNION DISTINCT
+UNION ALL
 
 SELECT 
   a_pm.* EXCEPT (wyscout_id),
@@ -101,9 +107,18 @@ SELECT
     ) END) -
     (EXTRACT(HOUR FROM start_time) * 60 +
     EXTRACT(MINUTE FROM start_time) +
-    EXTRACT(SECOND FROM start_time) / 60) AS minutes_played
+    EXTRACT(SECOND FROM start_time) / 60) AS minutes_played,
+    2 AS source_priority
     
     FROM ${ref("skillcorner_external_data", "archive_player_performance_metadata")} AS a_pm
     JOIN ${ref("skillcorner_external_data", "archive_match_metadata")} AS mm
     ON mm.match_id = a_pm.match_id
     WHERE mm.competition_edition_season_id NOT IN (29, 28)
+)
+WHERE TRUE
+QUALIFY ROW_NUMBER() OVER (
+  PARTITION BY match_id, player_id, team_id
+  ORDER BY
+    IF(playing_time_total_minutes_played IS NOT NULL, 0, 1),
+    source_priority
+) = 1
