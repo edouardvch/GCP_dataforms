@@ -1,0 +1,16 @@
+config {
+    type: "table",
+    schema: "wal_aggregates",
+    name: "players_match_aggregates",
+    description: "WAL players match aggregates (pipeline step 1)",
+    bigquery: {
+        clusterBy: ["player_id", "team_id", "competition_edition_id", "competition_id", "season_id"]
+    },
+    assertions:{
+        nonNull: ["player_id", "team_id", "competition_edition_id", "competition_id", "season_id"]
+    }
+}
+
+SELECT
+*
+FROM ${ref("external_tables", "v2_players_match_aggregates")}
