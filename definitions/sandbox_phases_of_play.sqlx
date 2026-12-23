@@ -27,7 +27,7 @@ WITH modified_phases AS (
     CASE WHEN phases_of_play.team_in_possession_id = match_meta.home_team_id THEN match_meta.away_team_short_name ELSE match_meta.home_team_short_name END AS team_out_of_possession_shortname
 
     FROM     
-      ${ref("events", "phases_of_play")} AS phases_of_play 
+      ${ref("external_tables", "phases_of_play")} AS phases_of_play 
     JOIN 
       ${ref("metadata", "match_metadata")} AS match_meta  
     ON phases_of_play.match_id = match_meta.match_id

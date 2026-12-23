@@ -14,7 +14,7 @@ config {
 SELECT
   de.*, mm.competition_edition_id
 FROM
-  ${ref("events", "dynamic_events")} AS de
+  ${ref("dynamic_events_sandbox", "dynamic_events")} AS de
 
 JOIN (
   SELECT match_id, MIN(competition_edition_id) AS competition_edition_id

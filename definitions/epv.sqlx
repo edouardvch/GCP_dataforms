@@ -20,7 +20,7 @@ WITH base AS (
     pass_outcome,
     possession_epv_total,
     one_touch
-  FROM ${ref("events", "dynamic_events")}
+  FROM ${ref("dynamic_events_sandbox", "dynamic_events")}
 ),
 
 -- Une ligne par événement qualifiant, par famille. Valeurs à l'échelle x100.
