@@ -79,7 +79,7 @@ WITH modified_events AS (
       ${ref("metadata", "competition_editions")} AS ce  
     ON ce.id = match_meta.competition_edition_id
     LEFT JOIN 
-      ${ref("events", "dynamic_events")} AS filtered_options
+      ${ref("external_tables", "dynamic_events_v3")} AS filtered_options
     ON 
       dynamic_events.match_id = filtered_options.match_id
       AND dynamic_events.player_id = filtered_options.player_id
@@ -92,7 +92,7 @@ WITH modified_events AS (
       AND dynamic_events.frame_start > filtered_options.frame_start
       AND dynamic_events.frame_start - filtered_options.frame_end <= 60
     LEFT JOIN 
-      ${ref("events", "dynamic_events")} AS engaged_possessions
+      ${ref("external_tables", "dynamic_events_v3")} AS engaged_possessions
     ON 
       dynamic_events.match_id = engaged_possessions.match_id
       AND dynamic_events.associated_player_possession_event_id = engaged_possessions.event_id
