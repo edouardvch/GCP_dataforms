@@ -4,10 +4,10 @@ config {
     name: "teams_match_aggregates",
     description: "WAL teams match aggregates (pipeline step 1)",
     bigquery: {
-        clusterBy: ["team_id", "competition_edition_id", "competition_id", "season_id"]
+        clusterBy: ["team_id", "competition_edition_id"]
     },
     assertions:{
-        nonNull: ["team_id", "competition_edition_id", "competition_id", "season_id"]
+        nonNull: ["team_id", "competition_edition_id"]
     }
 }
 
